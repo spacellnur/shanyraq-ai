@@ -196,3 +196,63 @@ table.mx th{font-size:13px;color:var(--mut);font-weight:500;border-top:0}
 .lesson{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--rule2)}.lesson:first-of-type{border-top:0}.lesson .lt{font-size:13px;font-weight:600;color:var(--navy);width:42px;flex:none}.lesson div{flex:1;min-width:0}.lesson b{display:block;font-weight:500;font-size:13.5px}.lesson small{font-size:12px;color:var(--mut)}
 .cabtab .btn.sm{padding:5px 9px;font-size:12.5px;flex:none}
 .cmdrow #cabPick.sel{background:var(--navy);color:#fff;border-radius:8px;padding:6px 10px}
+/* Сабақ */
+.live h3{margin:0 0 10px;font-size:16px}.live h4{margin:16px 0 6px;font-size:14px}
+.joinc{background:var(--navy);color:#fff;border-radius:12px;padding:10px 18px;text-align:center;min-width:180px}.joinc b{display:block;font-size:30px;letter-spacing:.08em;margin:2px 0}.joinc small{opacity:.8;font-size:12px}
+.lvbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.lvsteps{display:flex;gap:4px;flex:1;flex-wrap:wrap}.lvsteps button{font:inherit;font-size:13.5px;border:1px solid var(--rule);background:#fff;border-radius:999px;padding:7px 12px;cursor:pointer}.lvsteps button.on{background:#E7EEF5;border-color:var(--navy);font-weight:500}
+.lvgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px;margin-bottom:14px}.lvstage,.lvside,.lvheat{padding:16px 18px}.lvq{font-size:17px;margin:0 0 12px}
+.bar{position:relative;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--rule);border-radius:8px;padding:9px 12px;margin-bottom:6px;overflow:hidden}.bar i{position:absolute;left:0;top:0;bottom:0;background:#E7EEF5;transition:width .5s;z-index:0}.bar.ok i{background:#DDF1E5}.bar span,.bar b{position:relative;z-index:1}
+.lvrow{display:flex;gap:6px;margin-top:8px}.lead{margin:0;padding-left:20px}.lead li{padding:3px 0}.lead li span{display:inline-block;min-width:150px}
+.cloud{text-align:center;line-height:1.6;padding:14px;min-height:150px}.cloud span{display:inline-block;margin:0 10px;font-weight:600;transition:font-size .5s}
+.qa{display:flex;gap:12px;align-items:center;border-top:1px solid var(--rule2);padding:9px 0}.qa b{color:var(--navy);min-width:44px}
+.lvhh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}.lvleg{font-size:12.5px;color:var(--mut)}.lvleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
+.hm{overflow:auto}.hm table{border-collapse:collapse;font-size:13px}.hm th,.hm td{padding:3px 6px;text-align:left;white-space:nowrap}.hm tr.nd td:first-child{color:var(--bad);font-weight:600}
+.hm button{width:30px;height:22px;border:0;border-radius:4px;cursor:pointer}.c0{background:#EEF1F4}.c1{background:#CFE0F0}.c2{background:#3FA66B}.c3{background:#F2C14E}.c4{background:#D9534F}
+.lvl{font-size:11.5px;border-radius:999px;padding:1px 8px}.l0{background:#E3F4EA;color:var(--ok)}.l1{background:#E7EEF5;color:var(--navy)}.l2{background:#FBE7E7;color:var(--bad)}
+.replay .rs{display:flex;gap:10px;padding:6px 8px;border-radius:6px;opacity:.45;transition:opacity .3s}.replay .rs.on{opacity:1;background:#FFF7DB}.replay code{font-size:13px;white-space:pre-wrap}
+@media (max-width:900px){.lvgrid{grid-template-columns:1fr}}
+@media (max-width:900px){.lvsteps{order:-1;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}.lvsteps button{white-space:nowrap}.joinc{width:100%}}
+/* ===== Тақырып «Күн» (Lumio-дан шабыт): сары, ақ карточкалар, дөңгелек батырмалар ===== */
+:root{--sun:#FFCB45;--sun2:#F5B800;--ink:#121212;--ink2:#3D3D3D;--canvas:#F1F1F1;--rule:#E2E2E2;--rule2:#EDEDED;--navy:#121212;--navy2:#2B2B2B;--plum:#5B3FA0;--link:#5B3FA0;--r:12px}
+#login h1,#app h1,#app h2,#app h3,.lg-form h2,.brand,.lg-mark{font-family:'Nunito','Golos Text',system-ui,sans-serif;font-weight:800;color:var(--ink)}
+.lg-about h1,.ph h1{font-weight:900;letter-spacing:-.01em}
+.ph h1{font-size:34px}.lg-about h1{font-size:36px;line-height:1.1}
+.btn{border-radius:999px;border-color:#121212;padding:9px 18px}.btn:hover{border-color:#121212;background:#F7F7F7}
+.btn.pri{background:var(--sun);border-color:#121212;color:#121212;font-weight:600}.btn.pri:hover{background:var(--sun2)}
+.btn.sm{padding:6px 12px}
+/* вход */
+#login{background:var(--canvas)}
+.lg-wrap{border:0;border-radius:24px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.lg-about{background:var(--sun);border-right:0}.lg-about p,.chain{color:#2B2B2B}.chain li::before{border-color:#12121244}.chain li::after{background:#121212}
+.fld input,.fld textarea,.fld select{border-radius:10px;border-color:#CFCFCF}
+.fld input:focus,.fld textarea:focus,.fld select:focus{border-color:#121212;box-shadow:0 0 0 3px #FFCB4580}
+/* каркас */
+.appbar{background:#fff;color:var(--ink);border-right:1px solid var(--rule)}
+.brand{font-size:19px}
+.appbar nav button{color:#3D3D3D;border-radius:999px;padding:10px 14px;font-weight:500}
+.appbar nav button:hover{color:#121212;background:#F1F1F1}.appbar nav button.on{background:var(--sun);color:#121212;font-weight:700}
+.me{border-top:1px solid var(--rule)}.me .who small{color:var(--mut)}.me .btn{color:#121212;border-color:#121212}
+
+.blk,.card,.sheet{border:0;border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.path{border:0;border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,.04)}.path span.here{background:#121212}
+.tagp,.status,.ro,.how,.lvl,.dstate{border-radius:999px}
+.tabs2 button.on{border-color:#121212}
+.lvsteps button.on{background:var(--sun);border-color:#121212}
+.joinc{background:var(--sun);color:#121212}.joinc small{opacity:.75}
+.bar{border-radius:12px}.bar i{background:#FFE9A8}.bar.ok i{background:#CDEFD9}
+.cabtop,.cabnav,.cabside{border-color:var(--rule)}.cabnav-b button.on{background:#FFF1C7}
+/* 3D беті */
+#floors button.sel,#camctl button.sel{background:#121212}
+.cmdrow{border-radius:999px}.cmdrow button{border-radius:999px}.cmdrow button.pri,.cmdrow #cabPick.sel{background:var(--sun);color:#121212;border:1px solid #121212;font-weight:600}.cmdrow button.pri:hover{background:var(--sun2)}
+#navbar,#hud,#floors,#camctl,.cmdrow{box-shadow:0 4px 18px rgba(0,0,0,.06)}
+@media (max-width:900px){.appbar{border-right:0;border-bottom:1px solid var(--rule)}.ph h1{font-size:26px}.lg-about h1{font-size:28px}}
+.brand svg{background:#121212;border-radius:50%;padding:3px;box-sizing:content-box}
+@media (max-width:900px){.path{border-radius:14px}}
+/* жеңілдетілген көрініс */
+.qa3{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 20px}
+.sum.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tab-home .cols{grid-template-columns:1fr;max-width:820px}
+.agc .by,.agc .tagp{display:none}
+.demo details summary{cursor:pointer;font-size:13.5px;color:var(--mut);padding:8px 2px;border-top:1px solid var(--rule2)}
+@media (max-width:900px){.sum.s3{grid-template-columns:1fr 1fr 1fr}.sum.s3 div{border-top:0!important;border-left:1px solid var(--rule)}.sum.s3 div:first-child{border-left:0}}
+#tab-home .sum{max-width:820px}

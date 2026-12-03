@@ -81,7 +81,7 @@ const BUNDLES=[{t:'Жаңа оқытушы жинағы',d:'Сабақ жосп�
 const authorLine=a=>`${ROLES[a.author.role]?.t||'Автор'}, ${a.author.col==null?(ROLES[a.author.role]?.lvl===1?'Түркістан облысы':'Министрлік'):short(COLLEGE_LIST[a.author.col][0])}`;
 /* ---------- вход ---------- */
 let ME=store.get('shq_user',null),bootMap=false;
-$('demoList').innerHTML=USERS.map(u=>`<button type="button" data-l="${u.login}"><span>${esc(ROLES[u.role].t)}</span><code>${u.login}</code></button>`).join('');
+{const B=u=>`<button type="button" data-l="${u.login}"><span>${esc(ROLES[u.role].t)}</span><code>${u.login}</code></button>`,main=['teacher','director','oblys','admin'];$('demoList').innerHTML=USERS.filter(u=>main.includes(u.login)).map(B).join('')+`<details><summary>Басқа рөлдер</summary>${USERS.filter(u=>!main.includes(u.login)).map(B).join('')}</details>`}
 $('demoList').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('lg').value=b.dataset.l;$('pw').value='demo';$('lgErr').textContent='';$('loginForm').querySelector('.btn.pri').focus()};
 ['lg','pw'].forEach(id=>$(id).oninput=()=>$('lgErr').textContent='');
 $('loginForm').onsubmit=e=>{e.preventDefault();const l=$('lg').value.trim(),p=$('pw').value;
@@ -91,17 +91,17 @@ $('loginForm').onsubmit=e=>{e.preventDefault();const l=$('lg').value.trim(),p=$(
 $('logout').onclick=()=>{ME=null;store.set('shq_user',null);bootMap=false;$('app').classList.add('hide');$('login').classList.remove('hide');$('pw').value=''};
 function enter(){const r=ROLES[ME];$('login').classList.add('hide');$('app').classList.remove('hide');
  $('meAv').textContent=r.ab;$('meAv').style.background=r.c;$('meName').textContent=r.t;$('meRole').textContent=r.org;
- document.querySelector('[data-tab=admin]').classList.toggle('hide',r.lvl>2);tab('home')}
+ document.querySelector('[data-tab=admin]').classList.toggle('hide',ME!=='admin');document.querySelector('[data-tab=net]').classList.toggle('hide',ME!=='admin');document.querySelector('[data-tab=live]').classList.toggle('hide',ME!=='teacher');tab('home')}
 /* путь видимости */
 const DEPT={oku:'Оқу бөлімі',kadr:'Кадр бөлімі',buh:'Бухгалтерия',tarbie:'Тәрбие бөлімі'};
-function path(){const r=ROLES[ME];
+function path(){return '';const r=ROLES[ME];
  const segs=['Министрлік','Түркістан облысы',r.col!=null?short(COLLEGE_LIST[r.col][0]):'50 колледж',r.dept?DEPT[r.dept]:'Бөлімдер',r.lvl===4?'Сіз':'Оқытушылар'];
  return `<div class="path" aria-label="Сіздің көру аймағыңыз">${segs.map((s,i)=>`<span class="${i<r.lvl?'up':i===r.lvl?'here':'down'}"${i===r.lvl?' aria-current="true"':''}>${esc(s)}</span>`).join('')}</div>`}
 /* вкладки */
 document.querySelectorAll('.appbar nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function tab(t){document.querySelectorAll('.appbar nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
- ['home','map','cab','docs','net','admin'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));if(t!=='cab')$('tab-cab').innerHTML='';
- if(t==='home')renderHome();if(t==='net')renderNet();if(t==='admin')renderAdmin();if(t==='cab')renderCab();if(t==='docs')renderDocs();
+ ['home','map','cab','docs','net','admin','live'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));if(t!=='live')liveStop();if(t!=='cab')$('tab-cab').innerHTML='';
+ if(t==='home')renderHome();if(t==='net')renderNet();if(t==='admin')renderAdmin();if(t==='cab')renderCab();if(t==='docs')renderDocs();if(t==='live')renderLive();
  if(t==='map'){$('mapPath').innerHTML=path();window.dispatchEvent(new Event('resize'));const r=ROLES[ME];
   document.querySelectorAll('#crumbs button').forEach(b=>b.classList.toggle('hide',(b.dataset.v==='kz'&&r.lvl>0)||(b.dataset.v==='reg'&&r.lvl>1)));
   document.querySelectorAll('#crumbs span').forEach((s,i)=>s.classList.toggle('hide',(i===0&&r.lvl>0)||(i===1&&r.lvl>1)));
@@ -113,7 +113,7 @@ const mins=m=>m>=60?`${Math.floor(m/60)} сағ ${m%60?m%60+' мин':''}`:`${m}
 function renderHome(){const r=ROLES[ME],ev=EVENTS.filter(e=>canSee(ME,e)),list=r.lvl<4?ev.filter(e=>e.role!==ME):ev;
  const saved=ev.reduce((s,e)=>s+e.saved,0),pub=AGENTS.filter(a=>a.status==='pub').length,mod=AGENTS.filter(a=>a.status==='mod').length;
  const sum=[[r.lvl<=1?'50':'1',r.lvl<=1?'колледж':'колледж',r.lvl===0?'Пилот: Түркістан облысы':r.lvl===1?'28 мемлекеттік, 22 жеке':short(COLLEGE_LIST[r.col][0])],
-  [String(ev.length),'әрекет көресіз','бүгін және кеше'],[mins(saved),'үнемделген уақыт','қол жұмысының орнына'],[String(pub),'агент Networking-те',mod&&r.lvl<=2?`${mod} агент тексеруді күтеді`:'барлығы жарияланған']];
+  [String(ev.length),'әрекет көресіз','бүгін және кеше'],[mins(saved),'үнемделген уақыт','қол жұмысының орнына'],[String(store.get('shq_docs',[]).filter(d=>canSee(ME,{lvl:d.lvl,role:d.role,col:d.col,dept:d.dept})).length),'бекітілген құжат','']];
  const QA={admin:[['3D-желіні ашу','Қазақстан картасы','map'],['Рөлдер мен құқықтар','Әкімшілік бөлімі','admin'],['Агенттерді тексеру',`${mod} агент күтіп тұр`,'mod'],['Networking','Үздік агенттер','net']],
   analyst:[['3D-желіні ашу','Қазақстан картасы','map'],['Облыс есебін көру','Сабаққа қатысу, Түркістан облысы','report'],['Networking','Үздік агенттер','net'],['Рөлдер мен құқықтар','Әкімшілік бөлімі','admin']],
   oblys:[['Есеп сұрау','50 колледжден сабаққа қатысу туралы','report'],['Жаңа үлгіні тарату','50 колледжге бірден','standard'],['Агенттерді тексеру',`${mod} агент күтіп тұр`,'mod'],['Облыс картасы','3D-желі','map']],
@@ -124,17 +124,14 @@ function renderHome(){const r=ROLES[ME],ev=EVENTS.filter(e=>canSee(ME,e)),list=r
   psix:[['Тәуекел тобын анықтау','Менің кабинетім, 3D','cab'],['Ата-аналарға тренинг','Менің кабинетім','cab'],['Агент жариялау','Networking-ке','publish'],['Networking','Психологтарға агенттер','net']],
  soc:[['Әлеуметтік паспорт','Менің кабинетім, 3D','cab'],['Аз қамтылған отбасыларға көмек','Менің кабинетім','cab'],['Агент жариялау','Networking-ке','publish'],['Networking','Үздік агенттер','net']],
  teacher:[['Сабақ жоспарын жасау','Әдістеме қабаты, 3D','preset:0'],['Ата-аналар жиналысының хаттамасы','Тәрбие қабаты, 3D','preset:2'],['Агент жариялау','Networking-ке','publish'],['Networking','Үздік агенттер','net']]}[ME];
- $('tab-home').innerHTML=`<div class="page">${path()}
+ const QA3=QA.filter(x=>!['net','publish'].includes(x[2])).slice(0,3);
+ $('tab-home').innerHTML=`<div class="page">
  <div class="ph"><div><h1>${esc(r.t)}</h1><p>${esc(r.org)}</p></div></div>
- <div class="sum">${sum.map(([a,b,c])=>`<div><b>${a}</b><span>${b}</span><small>${esc(c)}</small></div>`).join('')}</div>
+ <div class="qa3">${QA3.map(([a,b,c],i)=>`<button class="btn ${i?'':'pri'}" data-qa="${c}">${a}</button>`).join('')}</div>
+ <div class="sum s3">${sum.slice(1).map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
  <div class="cols">
-  <section class="blk"><h2>${r.lvl<4?'Сізге бағынатындардың әрекеттері':'Менің әрекеттерім'}${r.lvl<4?'<small>Өз деңгейіңіз бен одан төменгінің бәрін көресіз</small>':''}</h2>
-   <div class="body">${list.map(evRow).join('')||'<p class="muted">Әзірге әрекет жоқ.</p>'}</div></section>
-  <div style="display:flex;flex-direction:column;gap:22px">
-   <section class="blk"><h2>Жылдам әрекеттер</h2><div class="body acts">${QA.map(([a,b,c])=>`<button data-qa="${c}"><b>${a}</b><small>${b}</small></button>`).join('')}</div></section>
-   <section class="blk"><h2>${r.lvl===4?'Менің агенттерім':'Құрылым'}</h2><div class="body">${r.lvl===4?myAgentsMini():tree(r)}</div></section>
-  </div></div>
- <p class="note">Прототип: әрекеттер мен сандар демо үшін жасалған.</p></div>`;
+  <section class="blk"><h2>${r.lvl<4?'Соңғы әрекеттер':'Менің әрекеттерім'}</h2>
+   <div class="body">${list.slice(0,5).map(evRow).join('')||'<p class="muted">Әзірге әрекет жоқ.</p>'}</div></section></div></div>`;
  $('tab-home').querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>qa(b.dataset.qa))}
 function evRow(e){const r=ROLES[e.role];const where=e.col!=null?short(COLLEGE_LIST[e.col][0]):r.lvl===1?'Түркістан облысы':'Министрлік';
  return `<div class="ev"><div class="av" style="background:${r.c}" aria-hidden="true">${r.ab}</div><div><p>${esc(e.text)}</p><div class="who">${esc(r.t)}, ${esc(where)}</div></div><div class="t">${esc(e.ago)}${e.saved?`<em>−${mins(e.saved)}</em>`:''}</div></div>`}
@@ -265,7 +262,6 @@ function teacherDay(st){const [subj,t1,t2,grp,room]=SUBJ[st.id]||SUBJ.s5,mine=ow
  <p class="psub">Міндетті құжаттар <span class="muted">(№130 бұйрық бойынша)</span></p>
  ${[['КТП','жылына бір рет','Бекітілген','auto',''],['ҚМЖ','әр сабаққа','1 / 3 дайын','ask',B(0,'Жасау')],['Электрондық журнал','күн сайын','Бүгін толтырылмаған','ask',''],['Аралық аттестация талдауы','семестр соңында','25 желтоқсанға дейін','idle','']].map(([n,f,stt,c,b])=>`<div class="drow2"><div><b>${n}</b><small>${f} · ${stt}</small></div>${b||`<span class="how how-${c==='idle'?'ask':c}">${c==='auto'?'Дайын':'Күтуде'}</span>`}</div>`).join('')}
  <p class="psub">Топ</p><div class="drow2"><div><b>${esc(grp)}</b><small>25 студент · қатысу 92% · орташа баға 4,1</small></div><span class="how how-ask">3 тәуекел</span></div>
- <p class="muted" style="font-size:12.5px;margin:4px 0 0">3 студенттің пропускі 30 сағатқа жақын. Журнал талдаушы агенті тізімді психологқа жіберуді ұсынады.</p>
  <p class="psub">Аттестация</p><div class="drow2"><div><b>Педагог-модератор</b><small>Келесі аттестация: 2027 · портфолио 60%</small></div>${B(5,'Толықтыру')}</div>
  <p class="note" style="margin-top:12px">Демо: кесте, топ және сандар мысал ретінде берілген.</p>`}
 const CST={idle:['Бос','#94a3b8'],work:['Жұмыста','#16a34a'],need:['Сізді күтеді','#F5B400']};
@@ -350,8 +346,7 @@ function renderNet(){const r=ROLES[ME],canMod=r.lvl<=2,modN=AGENTS.filter(a=>a.s
  $('tab-net').innerHTML=`<div class="page">${path()}
  <div class="ph"><div><h1>Networking</h1><p>Колледждердің оқытушылары мен қызметкерлері жасаған ИИ-агенттер. Пайдалы агентті кабинетіңізге қосыңыз немесе өзіңіздікін жариялаңыз.</p></div><button class="btn pri" id="pubBtn">Агент жариялау</button></div>
  <div class="tabs" role="tablist"><button role="tab" class="${netTab==='all'?'on':''}" data-nt="all">Барлық агенттер</button><button role="tab" class="${netTab==='mine'?'on':''}" data-nt="mine">Менің агенттерім<span class="c">${mineN}</span></button>${canMod?`<button role="tab" class="${netTab==='mod'?'on':''}" data-nt="mod">Тексеру<span class="c">${modN}</span></button>`:''}</div>
- ${netTab==='all'?`<h2 class="sec">Дайын жинақтар</h2><div class="sets">${BUNDLES.map((b,i)=>`<button class="set ${bundle===b?'on':''}" data-b="${i}" aria-pressed="${bundle===b}"><h3>${b.t}</h3><p>${b.d}</p><div class="ics">${b.ids.map(id=>{const a=AGENTS.find(x=>x.id===id);return a?icon(a.cat,a.color,26):''}).join('')}</div></button>`).join('')}</div>
- <h2 class="sec">Агенттер</h2>
+ ${netTab==='all'?`<h2 class="sec">Агенттер</h2>
  <div class="filters"><input id="q" type="search" placeholder="Іздеу: сабақ жоспары, тест, бұйрық" value="${esc(q)}" aria-label="Агент іздеу">
   <select id="fc" aria-label="Санат">${CATS.map(c=>`<option ${c===cat?'selected':''} value="${c}">${c==='Барлығы'?'Барлық санаттар':c}</option>`).join('')}</select>
   <select id="fa" aria-label="Кімге арналған"><option value="">Кімге арналса да</option>${AUD.map(x=>`<option ${x===aud?'selected':''}>${x}</option>`).join('')}</select>
@@ -423,11 +418,66 @@ function renderAdmin(){const r=ROLES[ME];const Y='<span class="yes">Иә</span>'
  const rows=[['admin','Бүкіл Қазақстан',Y,Y,Y,'Барлық деңгейде'],['analyst','Бүкіл Қазақстан, тек оқу',Y,Y,N,N],['oblys','Өз облысы',Y,Y,Y,'Облыс ішінде'],['director','Өз колледжі',Y,Y,Y,'Колледж ішінде'],
   ['zam','Оқу бөлімі',Y,Y,N,N],['kadr','Кадр құжаттары',Y,Y,N,N],['buh','Қаржы құжаттары',Y,Y,N,N],['teacher','Тек өзі',N,Y,N,N],['psix','Өзі, құпия жазбалар',N,Y,N,N],['soc','Өзі, әлеуметтік паспорт',N,Y,N,N]];
  const users=USERS.filter(u=>{const x=ROLES[u.role];return x.lvl>=r.lvl&&(r.lvl<=1||x.col===r.col)});
- $('tab-admin').innerHTML=`<div class="page">${path()}<div class="ph"><div><h1>Әкімшілік</h1><p>Әр деңгей өзінен төмендегілердің бәрін көреді. Төменгі деңгей жоғарыны көрмейді, ал колледждер бір-бірінің ішкі құжаттарын көрмейді. Психологтың жеке кеңес жазбалары ешкімге көрінбейді: басшылар тек атаусыз статистиканы көреді.</p></div></div>
+ $('tab-admin').innerHTML=`<div class="page">${path()}<div class="ph"><div><h1>Әкімшілік</h1></div></div>
  <section class="blk" style="margin-bottom:22px;overflow-x:auto"><h2>Рөлдер мен құқықтар</h2><div class="body"><table class="mx"><tr><th>Рөл</th><th>Деңгей</th><th>Көру аймағы</th><th>Төмендегілерді көреді</th><th>Агент жариялайды</th><th>Агентті тексереді</th><th>Рөл береді</th></tr>
  ${rows.map(([k,s,a,b,c,d])=>`<tr${k===ME?' style="background:#F3F7FA"':''}><td>${ROLES[k].t}</td><td>${LVL_NAME[ROLES[k].lvl]}</td><td>${s}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</table></div></section>
  <section class="blk"><h2>Пайдаланушылар<small>Сіздің аймағыңыздағы ${users.length} демо-аккаунт</small></h2><div class="body"><table class="mx"><tr><th>Рөл</th><th>Логин</th><th>Ұйым</th><th>Деңгей</th></tr>${users.map(u=>{const x=ROLES[u.role];return `<tr><td>${x.t}</td><td>${u.login}</td><td>${esc(x.org)}</td><td>${LVL_NAME[x.lvl]}</td></tr>`}).join('')}</table></div></section></div>`}
+/* ===== Сабақ: тікелей сабақ (кодпен кіру, сауалнама, квиз, сөз бұлты, сұрақ-жауап, жылу картасы, жұмыс қайталамасы) ===== */
+const LV={st:null,timer:null,act:0,t:0,joined:0,qi:0};
+const LSTU=['Айдана Б.','Ерасыл Қ.','Аружан Т.','Нұрасыл М.','Әсем Ж.','Бекзат С.','Дильназ О.','Ерлан Ә.','Жансая Н.','Ислам Р.','Камила Д.','Мирас Е.','Назерке А.','Олжас Т.','Перизат К.','Рахат Ы.','Сымбат Ж.','Темірлан Б.','Ұлжан С.','Фариза М.','Халел Н.','Шерхан Қ.','Інжу Б.','Еркебұлан Т.','Ясмина А.'];
+const LTASK=['Fragment класы','onCreateView','Layout байлау','add / replace','Back stack','Деректер беру'];
+const LCODE=[['class InfoFragment : Fragment()','// Fragment-тен мұралау'],['override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View','= i.inflate(R.layout.f_info, c, false)'],['<FrameLayout android:id="@+id/box" />','activity_main.xml ішінде контейнер'],['supportFragmentManager.beginTransaction()','.replace(R.id.box, InfoFragment()).commit()'],['.addToBackStack(null)','«Артқа» басқанда алдыңғы экран'],['InfoFragment().apply { arguments = bundleOf("id" to 7) }','requireArguments().getInt("id")']];
+const LACT=[{k:'poll',t:'Сауалнама',q:'Fragment тақырыбы сізге қаншалық таныс?',o:['Мүлде таныс емес','Аздап естідім','Жақсы білемін','Өзім түсіндіре аламын'],w:[5,9,8,3]},
+ {k:'quiz',t:'Квиз',qs:[{q:'Fragment өз бетінше іске қосыла ма?',o:['Иә','Жоқ, ол Activity ішінде тұрады','Тек планшетте'],c:1},{q:'Fragment-тің интерфейсін қай әдіс қайтарады?',o:['onCreate','onCreateView','onStart'],c:1},{q:'«Артқа» басқанда алдыңғы Fragment қайту үшін не керек?',o:['addToBackStack','finish()','commitNow()'],c:0}]},
+ {k:'cloud',t:'Сөз бұлты',q:'Fragment деген не? Бір сөзбен жазыңыз',w:[['экран бөлігі',9],['модуль',6],['UI',5],['Activity ішінде',7],['қайта қолдану',4],['lifecycle',3],['интерфейс',4],['планшет',2],['бет',3]]},
+ {k:'qa',t:'Сұрақ-жауап',items:[['Fragment пен Activity айырмашылығы неде?',11],['add мен replace қашан қолданылады?',8],['Экран бұрылғанда деректер неге жоғалады?',6],['Back stack-ті қалай тазалаймыз?',3]]}];
+function liveStop(){clearInterval(LV.timer);LV.timer=null}
+function liveInit(){const rnd=(i,j)=>{const x=Math.sin(i*12.9898+j*78.233)*43758.5453;return x-Math.floor(x)};
+ LV.st={lvl:LSTU.map((_,i)=>1+(i%3===0?1:0)-(i%7===0?1:0)),cell:LSTU.map((_,i)=>LTASK.map((_,j)=>({s:0,at:Math.floor(4+rnd(i,j)*10+j*6),r:rnd(i+3,j+5)}))),flag:{},ans:[[0,0,0],[0,0,0],[0,0,0]],score:LSTU.map(()=>0),poll:[0,0,0,0]};LV.t=0;LV.joined=0;LV.act=0;LV.qi=0}
+function liveTick(){const S=LV.st;LV.t++;if(LV.joined<LSTU.length)LV.joined=Math.min(LSTU.length,LV.joined+3);
+ const A=LACT[LV.act];if(A.k==='poll')S.poll=S.poll.map((v,i)=>Math.min(A.w[i],v+(Math.random()<.6?1:0)));
+ if(A.k==='quiz'){const a=S.ans[LV.qi],tot=a[0]+a[1]+a[2];if(tot<LV.joined){const q=A.qs[LV.qi];for(let n=0;n<3&&a[0]+a[1]+a[2]<LV.joined;n++){const who=a[0]+a[1]+a[2],ok=Math.random()<.45+S.lvl[who%25]*.15;const pick=ok?q.c:(q.c+1+Math.floor(Math.random()*2))%3;a[pick]++;if(ok)S.score[who%25]+=100+Math.floor(Math.random()*60)}}}
+ S.cell.forEach((row,i)=>{let wrong=0;row.forEach((c,j)=>{if(c.s===0&&LV.t>=c.at)c.s=1;else if(c.s===1&&LV.t>=c.at+3){const p=c.r+S.lvl[i]*.18;c.s=p>.75?2:p>.45?3:4;
+   const prev=row.slice(0,j).filter(x=>x.s>=2).slice(-2);if(c.s===2&&prev.length===2&&prev.every(x=>x.s===2))S.lvl[i]=Math.min(2,S.lvl[i]+1);if(c.s===4&&prev.length&&prev[prev.length-1].s===4)S.lvl[i]=Math.max(0,S.lvl[i]-1)}
+   if(c.s===4)wrong++});if(wrong>=2&&!S.flag[i])S.flag[i]='need'});
+ liveDraw()}
+const LVN=['Жеңіл','Орта','Күрделі'],LCS=['','Орындап жатыр','Дұрыс','Жартылай','Қате'];
+function renderLive(){if(!LV.st)liveInit();const el=$('tab-live');
+ el.innerHTML=`<div class="page live">${path()}<div class="ph"><div><h1>Сабақ: Т19 Fragment</h1><p>ТБ-26-11 · 214 аудитория</p></div>
+ <div class="joinc"><small>Студенттер телефоннан кіреді</small><b id="lvCode">482 915</b><small><span id="lvJoined">0</span> / ${LSTU.length} қосылды</small></div></div>
+ <div class="lvbar"><button class="btn pri" id="lvRun">${LV.timer?'Кідірту':'Сабақты бастау'}</button><div class="lvsteps" role="tablist">${LACT.map((a,i)=>`<button role="tab" data-a="${i}" class="${i===LV.act?'on':''}">${i+1}. ${a.t}</button>`).join('')}</div><button class="btn" id="lvAi">+ AI белсенділік</button><button class="btn" id="lvEnd">Сабақты аяқтау</button></div>
+ <div class="lvgrid"><section class="blk lvstage" id="lvStage"></section>
+ <section class="blk lvside"><h3>Көмек керек</h3><div id="lvNeed"></div></section></div>
+ <section class="blk lvheat"><div class="lvhh"><h3>Тапсырмалар картасы</h3><span class="lvleg"><i class="c2"></i>Дұрыс <i class="c3"></i>Жартылай <i class="c4"></i>Қате <i class="c1"></i>Орындап жатыр</span></div>
+ <div class="hm" id="lvHeat"></div></section>
+ <p class="note">Демо: студенттер мен жауаптар имитация, нақты дерек жоқ.</p></div>`;
+ $('lvRun').onclick=()=>{if(LV.timer){liveStop();$('lvRun').textContent='Жалғастыру'}else{LV.timer=setInterval(liveTick,700);$('lvRun').textContent='Кідірту'}};
+ el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{LV.act=+b.dataset.a;LV.qi=0;el.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on',x===b));liveDraw()});
+ $('lvAi').onclick=()=>{LACT.push({k:'poll',t:'Шығу билеті',q:'Бүгінгі сабақтан не түсіндіңіз?',o:['Бәрін түсіндім','Көбін түсіндім','Қайта түсіндіру керек'],w:[10,11,4]});toast('Агент ҚМЖ бойынша «Шығу билеті» сауалнамасын қосты');renderLive()};
+ $('lvEnd').onclick=liveReport;liveDraw()}
+function liveDraw(){const S=LV.st,el=$('lvStage');if(!el)return liveStop();$('lvJoined').textContent=LV.joined;const A=LACT[LV.act];let h=`<h3>${A.t}</h3>`;
+ if(A.k==='poll'){const tot=S.poll.slice(0,A.o.length).reduce((a,b)=>a+b,0)||1;h+=`<p class="lvq">${A.q}</p>`+A.o.map((o,i)=>`<div class="bar"><span>${o}</span><i style="width:${(S.poll[i]||0)/tot*100}%"></i><b>${S.poll[i]||0}</b></div>`).join('')}
+ if(A.k==='quiz'){const q=A.qs[LV.qi],a=S.ans[LV.qi],tot=a.reduce((x,y)=>x+y,0)||1,top=S.score.map((v,i)=>[v,LSTU[i]]).sort((x,y)=>y[0]-x[0]).slice(0,5);
+  h+=`<p class="lvq">${LV.qi+1}/${A.qs.length}. ${q.q}</p>`+q.o.map((o,i)=>`<div class="bar ${i===q.c?'ok':''}"><span>${o}${i===q.c?' ✓':''}</span><i style="width:${a[i]/tot*100}%"></i><b>${a[i]}</b></div>`).join('')+
+  `<div class="lvrow"><button class="btn sm" id="lvPrev" ${LV.qi?'':'disabled'}>‹ Алдыңғы</button><button class="btn sm" id="lvNext" ${LV.qi<A.qs.length-1?'':'disabled'}>Келесі сұрақ ›</button></div><h4>Көшбасшылар</h4><ol class="lead">${top.map(([v,n])=>`<li><span>${n}</span><b>${v}</b></li>`).join('')}</ol>`}
+ if(A.k==='cloud'){const k=Math.min(1,LV.joined/LSTU.length);h+=`<p class="lvq">${A.q}</p><div class="cloud">${A.w.map(([w,n],i)=>`<span style="font-size:${14+n*3*k}px;opacity:${k?Math.max(.35,k):.15};color:${['#0E2A47','#00799A','#1E7A46','#9A5B00'][i%4]}">${w}</span>`).join(' ')}</div>`}
+ if(A.k==='qa')h+=`<p class="lvq">Студенттер сұрақты атын жазбай жібереді, қалғандары дауыс береді.</p>`+A.items.map(([q,v])=>`<div class="qa"><b>▲ ${Math.round(v*Math.min(1,LV.joined/LSTU.length))}</b><span>${q}</span></div>`).join('');
+ el.innerHTML=h;if($('lvPrev')){$('lvPrev').onclick=()=>{LV.qi--;liveDraw()};$('lvNext').onclick=()=>{LV.qi++;liveDraw()}}
+ const need=Object.keys(S.flag).filter(i=>S.flag[i]==='need');$('lvNeed').innerHTML=need.length?need.map(i=>`<div class="drow2"><div><b>${LSTU[i]}</b><small>Деңгей: ${LVN[S.lvl[i]]}</small></div><button class="btn sm" data-help="${i}">Жеңіл тапсырма</button></div>`).join(''):'<p class="muted">Әзірге бәрі жақсы.</p>';
+ $('lvNeed').querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>{const i=+b.dataset.help;S.flag[i]='sent';S.lvl[i]=0;toast(`${LSTU[i]}: жеңіл деңгейдегі қосымша тапсырма жіберілді`);liveDraw()});
+ $('lvHeat').innerHTML=`<table><tr><th>Студент</th><th>Деңгей</th>${LTASK.map((t,j)=>`<th title="${t}">${j+1}</th>`).join('')}</tr>${LSTU.map((n,i)=>`<tr class="${S.flag[i]==='need'?'nd':''}"><td>${n}</td><td><span class="lvl l${S.lvl[i]}">${LVN[S.lvl[i]]}</span></td>${S.cell[i].map((c,j)=>`<td><button class="c${c.s}" data-c="${i},${j}" aria-label="${n}, ${LTASK[j]}: ${LCS[c.s]||'басталмаған'}"></button></td>`).join('')}</tr>`).join('')}</table>`;
+ $('lvHeat').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>liveReplay(...b.dataset.c.split(',').map(Number)))}
+function liveReplay(i,j){const c=LV.st.cell[i][j];if(!c.s)return toast('Студент бұл тапсырманы әлі бастамады');const [l1,l2]=LCODE[j];
+ const steps=[['00:00','Тапсырманы ашты: '+LTASK[j]],['00:41',l1],['01:58',c.s===4?l2+'   ← қате: жақша мен параметр сәйкес емес':l2],['02:30',c.s===2?'Іске қосты: экран дұрыс шықты':c.s===3?'Іске қосты: экран шықты, бірақ «Артқа» жұмыс істемейді':c.s===4?'Компиляция қатесі':'Әлі жазып жатыр']];
+ modal(`<div><h2>${LSTU[i]} · ${j+1}. ${LTASK[j]}</h2><p>Деңгей: ${LVN[LV.st.lvl[i]]} · ${LCS[c.s]}</p></div>`,`<div class="replay">${steps.map(([t,x],k)=>`<div class="rs" data-k="${k}"><span>${t}</span><code>${esc(x)}</code></div>`).join('')}</div><button class="btn pri" id="rpPlay">▶ Шешу жолын ойнату</button>`);
+ $('rpPlay').onclick=()=>{const r=document.querySelectorAll('.replay .rs');r.forEach(x=>x.classList.remove('on'));r.forEach((x,k)=>setTimeout(()=>x.classList.add('on'),k*700))}}
+function liveReport(){liveStop();const S=LV.st,done=S.cell.flat().filter(c=>c.s>=2),ok=done.filter(c=>c.s===2).length,q=S.ans.map(a=>a.reduce((x,y)=>x+y,0)),qc=S.ans.map((a,i)=>a[LACT[1].qs[i].c]);
+ const hard=LTASK.map((t,j)=>[t,S.cell.filter(r=>r[j].s===4).length]).sort((a,b)=>b[1]-a[1])[0],need=Object.keys(S.flag).map(i=>LSTU[i]);
+ const html=`<h3>Сабақ есебі: Т19 Fragment, ТБ-26-11</h3><table><tr><th>Көрсеткіш</th><th>Мәні</th></tr><tr><td>Қосылған студенттер</td><td>${LV.joined} / ${LSTU.length}</td></tr><tr><td>Тексерілген тапсырмалар</td><td>${done.length}, оның ${ok} дұрыс (${done.length?Math.round(ok/done.length*100):0}%)</td></tr><tr><td>Квиз: дұрыс жауаптар</td><td>${q.some(x=>x)?qc.map((c,i)=>`${i+1}-сұрақ: ${c}/${q[i]}`).join('; '):'квиз өткізілмеді'}</td></tr><tr><td>Ең қиын тапсырма</td><td>${hard[0]} (${hard[1]} қате)</td></tr><tr><td>Деңгейлер соңында</td><td>${LVN.map((n,k)=>`${n}: ${S.lvl.filter(x=>x===k).length}`).join(', ')}</td></tr><tr><td>Қосымша көмек</td><td>${need.length?need.join(', '):'жоқ'}</td></tr></table><h4>Келесі сабаққа ұсыныс</h4><p>«${hard[0]}» тақырыбын сабақ басында 5 минут қайталау; көмек керек студенттерге жеңіл деңгейдегі үй тапсырмасы.</p><p class="meta">Демо: деректер имитация.</p>`;
+ modal(`<div><h2>Сабақ есебі</h2><p>Тексеріп, бекітіңіз</p></div>`,`<div class="docview">${html}</div><button class="btn pri" id="rpOk">Бекіту</button>`);
+ $('rpOk').onclick=()=>{window.dispatchEvent(new CustomEvent('shq-done',{detail:{text:'Сабақ есебі: Т19 Fragment, ТБ-26-11',title:'Сабақ есебі: Т19 Fragment, ТБ-26-11',doc:html,saved:20,cab:'s5'}}));document.querySelector('.modal')?.remove();toast('Есеп бекітілді және «Құжаттар» бөліміне сақталды');liveInit();renderLive()}}
 if(ME&&ROLES[ME])enter();
 })();
 /* live-reload только на localhost: следим за ver.txt */
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){let v0=null;setInterval(()=>fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{if(v==null)return;v=v.trim();if(v0!==null&&v!==v0)location.reload();v0=v}).catch(()=>{}),2000)}
+
