@@ -100,8 +100,8 @@ function path(){return '';const r=ROLES[ME];
 /* вкладки */
 document.querySelectorAll('.appbar nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function tab(t){document.querySelectorAll('.appbar nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
- ['home','map','cab','docs','net','admin','live'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));if(t!=='live')liveStop();if(t!=='cab')$('tab-cab').innerHTML='';
- if(t==='home')renderHome();if(t==='net')renderNet();if(t==='admin')renderAdmin();if(t==='cab')renderCab();if(t==='docs')renderDocs();if(t==='live')renderLive();
+ ['home','map','cab','docs','net','admin','live','tutor'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));if(t!=='live')liveStop();if(t!=='cab')$('tab-cab').innerHTML='';
+ if(t==='home')renderHome();if(t==='net')renderNet();if(t==='admin')renderAdmin();if(t==='cab')renderCab();if(t==='docs')renderDocs();if(t==='live')renderLive();if(t==='tutor')renderTutor();
  if(t==='map'){$('mapPath').innerHTML=path();window.dispatchEvent(new Event('resize'));const r=ROLES[ME];
   document.querySelectorAll('#crumbs button').forEach(b=>b.classList.toggle('hide',(b.dataset.v==='kz'&&r.lvl>0)||(b.dataset.v==='reg'&&r.lvl>1)));
   document.querySelectorAll('#crumbs span').forEach((s,i)=>s.classList.toggle('hide',(i===0&&r.lvl>0)||(i===1&&r.lvl>1)));
@@ -476,6 +476,49 @@ function liveReport(){liveStop();const S=LV.st,done=S.cell.flat().filter(c=>c.s>
  const html=`<h3>Сабақ есебі: Т19 Fragment, ТБ-26-11</h3><table><tr><th>Көрсеткіш</th><th>Мәні</th></tr><tr><td>Қосылған студенттер</td><td>${LV.joined} / ${LSTU.length}</td></tr><tr><td>Тексерілген тапсырмалар</td><td>${done.length}, оның ${ok} дұрыс (${done.length?Math.round(ok/done.length*100):0}%)</td></tr><tr><td>Квиз: дұрыс жауаптар</td><td>${q.some(x=>x)?qc.map((c,i)=>`${i+1}-сұрақ: ${c}/${q[i]}`).join('; '):'квиз өткізілмеді'}</td></tr><tr><td>Ең қиын тапсырма</td><td>${hard[0]} (${hard[1]} қате)</td></tr><tr><td>Деңгейлер соңында</td><td>${LVN.map((n,k)=>`${n}: ${S.lvl.filter(x=>x===k).length}`).join(', ')}</td></tr><tr><td>Қосымша көмек</td><td>${need.length?need.join(', '):'жоқ'}</td></tr></table><h4>Келесі сабаққа ұсыныс</h4><p>«${hard[0]}» тақырыбын сабақ басында 5 минут қайталау; көмек керек студенттерге жеңіл деңгейдегі үй тапсырмасы.</p><p class="meta">Демо: деректер имитация.</p>`;
  modal(`<div><h2>Сабақ есебі</h2><p>Тексеріп, бекітіңіз</p></div>`,`<div class="docview">${html}</div><button class="btn pri" id="rpOk">Бекіту</button>`);
  $('rpOk').onclick=()=>{window.dispatchEvent(new CustomEvent('shq-done',{detail:{text:'Сабақ есебі: Т19 Fragment, ТБ-26-11',title:'Сабақ есебі: Т19 Fragment, ТБ-26-11',doc:html,saved:20,cab:'s5'}}));document.querySelector('.modal')?.remove();toast('Есеп бекітілді және «Құжаттар» бөліміне сақталды');liveInit();renderLive()}}
+/* ---------- Оқу серіктесі: нақты ИИ-агент, жергілікті Ollama (үлгі: 500-AI-Agents-Projects → Study Partner) ---------- */
+const OLL='http://localhost:11434',TU={mode:0,model:store.get('shq_tu_model',null),msgs:[],busy:false,ok:false};
+const TSYS='Сен колледж студенттері мен оқытушыларына арналған «Оқу серіктесі» агентісің. Сұрақ қай тілде (қазақша не орысша) болса, сол тілде жауап бер. Қарапайым, нақты жаз, артық сөзсіз. Білмесең, «білмеймін» де, ойдан шығарма. ';
+const TMODES=[
+ ['Сұрақ-жауап','Тақырыпты қарапайым тілмен түсіндіреді, мысал келтіреді, соңында бір тексеру сұрағын қояды.','Мысалы: Android-та Intent деген не?','Тақырыпты қадамдап түсіндір, бір қысқа мысал (код болса, код) келтір, соңында түсінгенін тексеретін бір сұрақ қой.'],
+ ['Оқу жоспары','Тақырып пен мерзім бойынша күндерге бөлінген оқу жоспарын жасайды.','Мысалы: Python негіздері, 2 апта, күніне 1 сағат','Оқу жоспарын жаса: күн/апта бойынша кесте, әр күнге мақсат, тапсырма және өзін-өзі тексеру. Соңында қай ресурстардан оқуға болатынын атап өт (тек нақты бар ресурстар).'],
+ ['Тест жасау','Тақырып бойынша тест пен жауап кілтін жасайды.','Мысалы: ListView, ТБ-23-9, 5 сұрақ','Тест жаса: көрсетілген сан бойынша (көрсетілмесе 5) сұрақ, әрқайсысында 4 нұсқа (A–D). Соңында бөлек «Жауап кілті» бөлімі.']];
+const tfmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const tmsg=(m,i)=>m.r==='user'?`<div class="tm u"><p>${esc(m.t)}</p></div>`:`<div class="tm a"><span class="ai">ОС</span><div><p>${m.t?tfmt(m.t):'<span class="muted">Ойланып жатыр…</span>'}</p>${m.t&&!TU.busy?`<button class="btn sm" data-save="${i}">Құжаттарға сақтау</button>`:''}</div></div>`;
+function renderTutor(){const el=$('tab-tutor'),m=TMODES[TU.mode];
+ el.innerHTML=`<div class="page tutor"><div class="ph"><div><h1>Оқу серіктесі</h1><p>Нақты ИИ-агент: сұраққа жауап береді, оқу жоспары мен тест жасайды. Компьютердегі Ollama арқылы, интернетсіз жұмыс істейді.</p></div><span class="tst" id="tuSt">Ollama тексерілуде…</span></div>
+ <div class="tmodes" role="tablist">${TMODES.map((x,i)=>`<button role="tab" data-m="${i}" class="${i===TU.mode?'on':''}">${x[0]}</button>`).join('')}</div>
+ <p class="muted" style="margin:10px 0">${m[1]}</p>
+ <section class="blk tchat" id="tuLog" aria-live="polite"></section>
+ <div class="fld trow"><textarea id="tuIn" rows="2" placeholder="${m[2]}" aria-label="Сұрақ"></textarea><button class="btn pri" id="tuGo">Жіберу</button></div>
+ <div class="trow2"><label class="muted">Модель <select id="tuMd" aria-label="Модель"></select></label><button class="btn sm" id="tuClr">Тазалау</button></div>
+ <p class="note">Агент «500 AI Agents Projects» жинағындағы Study Partner үлгісімен жасалған. Жауапты тексеріңіз: модель қателесуі мүмкін.</p></div>`;
+ el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{TU.mode=+b.dataset.m;renderTutor()});
+ $('tuGo').onclick=tuSend;$('tuIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();tuSend()}};
+ $('tuClr').onclick=()=>{TU.msgs=[];tuDraw()};$('tuMd').onchange=e=>{TU.model=e.target.value;store.set('shq_tu_model',TU.model)};
+ tuDraw();
+ fetch(OLL+'/api/tags').then(r=>r.json()).then(j=>{const ns=(j.models||[]).map(x=>x.name).filter(n=>!/embed|bge/i.test(n));if(!ns.length)throw 0;
+  if(!ns.includes(TU.model))TU.model=ns.find(n=>/qwen/i.test(n))||ns[0];
+  $('tuMd').innerHTML=ns.map(n=>`<option${n===TU.model?' selected':''}>${esc(n)}</option>`).join('');TU.ok=true;$('tuSt').textContent='Ollama қосулы';$('tuSt').className='tst on';tuDraw()})
+ .catch(()=>{TU.ok=false;if(!$('tuSt'))return;$('tuSt').textContent='Ollama табылмады';$('tuSt').className='tst off';
+  $('tuLog').innerHTML='<p class="muted" style="padding:14px">Агент тек жергілікті компьютерде жұмыс істейді: Ollama-ны қосып, бетті <b>localhost:8080</b> арқылы ашыңыз (Запустить.bat). GitHub Pages нұсқасында жұмыс істемейді.</p>';tuDraw(true)})}
+function tuDraw(keep){const lg=$('tuLog');if(!lg)return;
+ if(!keep){lg.innerHTML=TU.msgs.map(tmsg).join('')||'<p class="muted" style="padding:14px">Сұрағыңызды жазыңыз. Enter — жіберу, Shift+Enter — жаңа жол.</p>';lg.scrollTop=lg.scrollHeight}
+ $('tuGo').disabled=TU.busy||!TU.ok;
+ lg.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{const i=+b.dataset.save,q=(TU.msgs[i-1]||{}).t||'',title=TMODES[TU.mode][0]+': '+q.slice(0,60);
+  window.dispatchEvent(new CustomEvent('shq-done',{detail:{text:title,title,doc:`<h2>${esc(title)}</h2><p style="white-space:pre-wrap">${tfmt(TU.msgs[i].t)}</p><p class="note">Жасаған: «Оқу серіктесі» агенті (${esc(TU.model)}, жергілікті модель). Тексеріп барып қолданыңыз.</p>`,saved:15}}));toast('«Құжаттар» бөліміне сақталды')})}
+async function tuSend(){const inp=$('tuIn'),q=inp.value.trim();if(!q||TU.busy||!TU.ok)return;inp.value='';
+ const mode=TU.mode,hist=TU.msgs.slice(-8).map(x=>({role:x.r,content:x.t}));hist.push({role:'user',content:q});
+ const last={r:'assistant',t:''};TU.msgs.push({r:'user',t:q},last);TU.busy=true;tuDraw();
+ const call=async think=>{const body={model:TU.model,stream:true,messages:[{role:'system',content:TSYS+TMODES[mode][3]},...hist]};if(think===false)body.think=false;
+  const res=await fetch(OLL+'/api/chat',{method:'POST',body:JSON.stringify(body)});if(!res.ok)throw new Error(await res.text());
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+   for(const l of ls){if(!l.trim())continue;const j=JSON.parse(l);if(j.error)throw new Error(j.error);last.t+=(j.message&&j.message.content)||''}
+   tuDraw()}};
+ try{try{await call(false)}catch(e){if(!/think/i.test(e.message)||last.t)throw e;await call()}}
+ catch(e){last.t+=(last.t?'\n\n':'')+'Қате: '+e.message}
+ last.t=last.t.replace(/<think>[\s\S]*?<\/think>/g,'').trim()||'Жауап бос келді.';TU.busy=false;tuDraw()}
 if(ME&&ROLES[ME])enter();
 })();
 /* live-reload только на localhost: следим за ver.txt */
